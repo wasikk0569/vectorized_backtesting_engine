@@ -9,10 +9,8 @@ def calculate_position_size(
     allocation=0.01,
     direction=1
 ):
-    turnover = equity * allocation
-
-    quantity = turnover / price
-
+    investment = equity * allocation
+    quantity = investment / price
     return quantity * direction
 
 def run_backtest(
