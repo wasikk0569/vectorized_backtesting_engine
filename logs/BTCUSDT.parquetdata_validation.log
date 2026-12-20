@@ -1,0 +1,11 @@
+2026-12-20 19:49:54,661 | INFO | Starting ./BTCUSDT.parquet data validation
+2026-12-20 19:49:54,662 | INFO | Dataset shape: (50941, 16)
+2026-12-20 19:49:54,814 | WARNING | Zero volume candles: 2 issue(s)
+2026-12-20 19:49:54,839 | WARNING | Missing timestamps: 14 issue(s)
+2026-12-20 19:49:54,842 | ERROR | Unexpected candle intervals: 7 issue(s)
+2026-12-20 19:49:54,848 | ERROR | Open time and index mismatch: 50941 issue(s)
+2026-12-20 19:49:54,891 | WARNING | Non-final candles: 1 issue(s)
+2026-12-20 19:49:54,912 | INFO | Validation completed
+2026-12-20 19:49:54,913 | INFO | Total errors: 50948
+2026-12-20 19:49:54,914 | INFO | Total warnings: 17
+2026-12-20 19:49:54,915 | ERROR | Dataset FAILED validation
