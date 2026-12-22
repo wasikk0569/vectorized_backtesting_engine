@@ -16,5 +16,5 @@ def run(path):
     return add_synthetic_candles(df, interval="1h", logger=logger)
 
 if __name__ == "__main__":
-    filled = run(BASE_DIR / "data" / "BTCUSDT.parquet")
-    filled.to_parquet(BASE_DIR / "data" / "BTCUSDT_filled.parquet")
+    filled = run(BASE_DIR / "data" / "ETHUSDT.parquet")
+    filled.to_parquet(BASE_DIR / "data" / "ETHUSDT_filled.parquet")

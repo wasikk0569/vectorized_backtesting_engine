@@ -1,3 +1,4 @@
 *.parquet
 *.logs
 logs/
+__pycache__/
