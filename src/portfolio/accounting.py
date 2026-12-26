@@ -41,8 +41,6 @@ def portfolio_accounting(ctx, pf, data):
         accounting["portfolio_equity"] - INITIAL_CASH
     )
 
-    accounting["unrealized_pnl"] = (
-        accounting["total_net_pnl"]
-        - accounting["realized_pnl"])
+    accounting["unrealized_pnl"] = (accounting["total_net_pnl"] - accounting["realized_pnl"])
 
     return accounting

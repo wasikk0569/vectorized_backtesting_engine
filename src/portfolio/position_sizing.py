@@ -15,8 +15,8 @@ class Context:
     initial_cash: float = 10_000
     fees: float = 0.001
     slippage: float = 0.0005
-    freq: str = "1h"
     fixed_fees: float = 0.0
+    freq: str = "1h"
 
     @property
     def close(self):
