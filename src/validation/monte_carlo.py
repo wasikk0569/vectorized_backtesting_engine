@@ -215,3 +215,46 @@ def plot_results(res, block=72):
         ax.legend()
     fig.tight_layout()
     return fig
+
+
+def plot_equity_paths(res, block=72, n_sims=1000, n_lines=50, seed=42):
+    """Bar block-bootstrap equity: sample paths, percentile band, observed."""
+    import matplotlib.pyplot as plt
+
+    r = res["bar_returns"]
+    n = len(r)
+    k = int(np.ceil(n / block))
+    rng = np.random.default_rng(seed)
+    paths = np.empty((n_sims, n))
+    for i in range(n_sims):
+        idx = (rng.integers(0, n, k)[:, None] + np.arange(block)).ravel()[:n] % n
+        paths[i] = np.cumprod(1 + r[idx])
+    p5, p50, p95 = np.percentile(paths, [5, 50, 95], axis=0)
+
+    fig, ax = plt.subplots(figsize=(12, 6))
+    ax.plot(paths[:n_lines].T, color="grey", alpha=0.15, lw=0.7)
+    ax.fill_between(np.arange(n), p5, p95, alpha=0.2, label="5th to 95th percentile")
+    ax.plot(p50, label="median")
+    ax.plot(np.cumprod(1 + r), color="black", lw=2, label="observed")
+    ax.axhline(1, color="red", lw=1)
+    ax.set(title="Bootstrap equity paths", xlabel="OOS bar", ylabel="equity (start = 1)")
+    ax.legend()
+    fig.tight_layout()
+    return fig
+
+
+def plot_price_paths(data, oos_start, oos_end, n_lines=20, seed=42):
+    """Shuffled OOS price paths against the real one (a check of permute_market)."""
+    import matplotlib.pyplot as plt
+
+    data = data.loc[:oos_end]
+    rng = np.random.default_rng(seed)
+    fig, ax = plt.subplots(figsize=(12, 6))
+    for _ in range(n_lines):
+        path = permute_market(data, oos_start, rng).loc[oos_start:, "close"]
+        ax.plot(path, color="grey", alpha=0.4, lw=0.7)
+    ax.plot(data.loc[oos_start:, "close"], color="black", lw=2, label="real")
+    ax.set(title="Real and shuffled OOS prices", ylabel="price")
+    ax.legend()
+    fig.tight_layout()
+    return fig
