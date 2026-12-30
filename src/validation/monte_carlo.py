@@ -91,26 +91,50 @@ def trade_metrics(r):
 
 
 # 3. Resampling
-def bootstrap(r, metric_fn, n_sims=50, block=1, seed=42):
-    """Circular block bootstrap (block=1 is the ordinary bootstrap)."""
+def resample(r, method, n_sims, block=1, seed=42):
+    """Yield resampled versions of r, one per simulation."""
     n = len(r)
-    if n < 2 or not 1 <= block <= n:
+    if method == "bootstrap" and (n < 2 or not 1 <= block <= n):
         raise ValueError("Need 2+ returns and 1 <= block <= len(returns)")
     rng = np.random.default_rng(seed)
-    k = int(np.ceil(n / block))
-    out = []
     for _ in range(n_sims):
-        idx = (rng.integers(0, n, k)[:, None] + np.arange(block)).ravel()[:n] % n
-        out.append(metric_fn(r[idx]))
-    return pd.DataFrame(out)
+        if method == "permutation":
+            yield rng.permutation(r)
+        else:                                       # circular block bootstrap
+            starts = rng.integers(0, n, int(np.ceil(n / block)))
+            yield r[(starts[:, None] + np.arange(block)).ravel()[:n] % n]
 
 
-def permutation(r, metric_fn, n_sims=50, seed=42):
+def bootstrap(r, metric_fn, n_sims=5000, block=1, seed=42):
+    """block=1 is the ordinary bootstrap."""
+    return pd.DataFrame([metric_fn(s) for s in resample(r, "bootstrap", n_sims, block, seed)])
+
+
+def permutation(r, metric_fn, n_sims=5000, seed=42):
     """Reorder the same returns: only path-dependent metrics are informative."""
-    rng = np.random.default_rng(seed)
-    out = [metric_fn(rng.permutation(r)) for _ in range(n_sims)]
+    out = [metric_fn(s) for s in resample(r, "permutation", n_sims, seed=seed)]
     cols = [c for c in ("max_drawdown", "max_losing_streak") if c in out[0]]
     return pd.DataFrame(out)[cols]
+# def bootstrap(r, metric_fn, n_sims=50, block=1, seed=42):
+#     """Circular block bootstrap (block=1 is the ordinary bootstrap)."""
+#     n = len(r)
+#     if n < 2 or not 1 <= block <= n:
+#         raise ValueError("Need 2+ returns and 1 <= block <= len(returns)")
+#     rng = np.random.default_rng(seed)
+#     k = int(np.ceil(n / block))
+#     out = []
+#     for _ in range(n_sims):
+#         idx = (rng.integers(0, n, k)[:, None] + np.arange(block)).ravel()[:n] % n
+#         out.append(metric_fn(r[idx]))
+#     return pd.DataFrame(out)
+
+
+# def permutation(r, metric_fn, n_sims=50, seed=42):
+#     """Reorder the same returns: only path-dependent metrics are informative."""
+#     rng = np.random.default_rng(seed)
+#     out = [metric_fn(rng.permutation(r)) for _ in range(n_sims)]
+#     cols = [c for c in ("max_drawdown", "max_losing_streak") if c in out[0]]
+#     return pd.DataFrame(out)[cols]
 
 
 def permute_market(data, oos_start, rng):
@@ -144,8 +168,7 @@ def p_value(sims, observed):
     better = sims.isna() | (sims >= observed)   # undefined shuffles count against you
     return (1 + better.sum()) / (1 + len(sims))
 
-def market_permutation_test(data, signal_fn, oos_start, oos_end,
-                            n_sims=50, seed=42, **run_kw):
+def market_permutation_test(data, signal_fn, oos_start, oos_end, n_sims=1000, seed=42, progress=None, **run_kw):
     """Is the real result unusual compared with markets that have no time structure?"""
     def score(d):
         r = bar_returns(run_oos(d, signal_fn, oos_start, oos_end, **run_kw), oos_start)
@@ -155,8 +178,14 @@ def market_permutation_test(data, signal_fn, oos_start, oos_end,
     data = data.loc[:oos_end]
     real = score(data)
     rng = np.random.default_rng(seed)
-    sims = pd.DataFrame([score(permute_market(data, oos_start, rng))
-                         for _ in range(n_sims)])
+    
+    rows = []
+    for i in range(n_sims):
+        rows.append(score(permute_market(data, oos_start, rng)))
+        if progress:
+            progress((i + 1) / n_sims)
+    sims = pd.DataFrame(rows)
+    
     table = pd.DataFrame({
         "observed": real,
         "perm_median": sims.median(),
