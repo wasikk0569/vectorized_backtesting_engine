@@ -1,7 +1,7 @@
 # from loader import get_logger
 import pandas as pd
 import numpy as np
-from .config import EXPECTED_INTERVAL, MAX_PRICE_JUMP, MAX_STALE_AGE, REQUIRE_FINAL_CANDLES
+from src.config import EXPECTED_INTERVAL, MAX_PRICE_JUMP, MAX_STALE_AGE, REQUIRE_FINAL_CANDLES
 
 def check_missing(data, record_issue, logger):
     # Missing values

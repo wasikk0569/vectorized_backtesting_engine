@@ -2,18 +2,17 @@
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-
 from src.validation import monte_carlo as mc
-
+from src.config import TIMEFRAME, YEAR_TIMEFRAME, BLOCK_SIZE_IN_BARS
 
 def all_metrics(r):
     """bar_metrics plus the other table metrics, all from vectorbt. r = 1h returns."""
     a = mc._acc(r)                                    # 1h returns accessor
     a0 = mc._acc(np.r_[0.0, r])                       # zero first: count starting capital
-    daily = a.daily().vbt.returns(freq="1d", year_freq="365d")
+    daily = a.daily().vbt.returns(freq="1d", year_freq=YEAR_TIMEFRAME)
     return {**mc.bar_metrics(r),
             "calmar": a0.calmar_ratio(),
-            "max_drawdown_duration": a0.drawdowns.max_duration() / pd.Timedelta("1h"),
+            "max_drawdown_duration": a0.drawdowns.max_duration() / pd.Timedelta(TIMEFRAME),
             "mean_candle_return": r.mean() * 100,
             "daily_var": daily.value_at_risk(cutoff=0.05) * 100}
 
@@ -33,15 +32,13 @@ def screen_table(result, ci=0.95):
     return out
 
 
-def run_simulation(returns, method="Bootstrap", n_sims=1000, block=72,
-                   seed=42, progress=None):
+def run_simulation(returns, method="Bootstrap", n_sims=1000, block=BLOCK_SIZE_IN_BARS, seed=42, progress=None):
     r = np.asarray(returns, dtype=float)
 
     # 1. resample
     if method not in ("Bootstrap", "Permutation"):
         raise ValueError("method must be 'Bootstrap' or 'Permutation'")
-    samples = np.array(list(mc.resample(r, method.lower(), n_sims,
-                                        min(block, len(r)), seed)))
+    samples = np.array(list(mc.resample(r, method.lower(), n_sims, min(block, len(r)), seed)))
 
     # 2. metrics for each sample
     rows = []

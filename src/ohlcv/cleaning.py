@@ -1,7 +1,6 @@
-from .config import REQUIRE_FINAL_CANDLES
 import pandas as pd
-
 import numpy as np
+from src.config import TIMEFRAME, REQUIRE_FINAL_CANDLES
 
 def drop_non_final(df):
     if REQUIRE_FINAL_CANDLES and "is_final" in df.columns:
@@ -10,7 +9,7 @@ def drop_non_final(df):
 
 def add_synthetic_candles(
     df,
-    interval="1h",
+    interval=TIMEFRAME,
     logger=None
 ):
     df = df.copy(deep=True)

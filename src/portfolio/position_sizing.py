@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 import vectorbt as vbt
+from src.config import TIMEFRAME, BARS_PER_DAY, BARS_PER_YEAR, ATR_WINDOW, VOL_EXPOSURE_WINDOW_DAYS
 
 @dataclass
 class Context:
@@ -16,7 +17,7 @@ class Context:
     fees: float = 0.001
     slippage: float = 0.0005
     fixed_fees: float = 0.0
-    freq: str = "1h"
+    freq: str = TIMEFRAME
 
     @property
     def close(self):
@@ -139,7 +140,7 @@ def vol_exposure(
     ctx,
     target_vol=0.30,
     max_leverage=1.0,
-    window_days=30
+    window_days=VOL_EXPOSURE_WINDOW_DAYS
 ):
     real = ctx.data.loc[~ctx.synthetic]
     returns = real["close"].pct_change()
@@ -149,13 +150,13 @@ def vol_exposure(
         .eq(pd.Timedelta(ctx.freq))
     )
     returns = returns.where(contiguous)
-    window = 24 * window_days
+    window = int(round(BARS_PER_DAY * window_days))
     vol = (
         returns
         .rolling(window=window, min_periods=window)
         .std(ddof=0)
         .shift(1)
-        * np.sqrt(24 * 365)
+        * np.sqrt(BARS_PER_YEAR)
     )
     exposure = (
         target_vol / vol
@@ -163,7 +164,7 @@ def vol_exposure(
     return exposure.reindex(ctx.data.index).ffill()
 
 
-def atr_sizes(ctx, risk=0.01, mult=3.0, cap=0.70, window=14):
+def atr_sizes(ctx, risk=0.01, mult=3.0, cap=0.70, window=ATR_WINDOW):
     real = ctx.data.loc[~ctx.synthetic]
     atr = vbt.ATR.run(real["high"], real["low"], real["close"], window=window).atr
     atr = atr.shift(1).reindex(ctx.data.index).ffill()

@@ -2,10 +2,9 @@
 import numpy as np
 import pandas as pd
 from src.portfolio.position_sizing import Context, run_allocation
+from src.config import TIMEFRAME, YEAR_TIMEFRAME, SIZING, BLOCK_SIZE_IN_BARS
 
-PPY = 365 * 24  # 1h bars, 24/7 market
 EXEC = ("long_entries", "long_exits", "short_entries", "short_exits")
-
 
 def synthetic_mask(data):
     if "is_synthetic" in data.columns:
@@ -14,8 +13,7 @@ def synthetic_mask(data):
 
 
 # 1. Frozen strategy on OOS, with indicator warm-up taken from earlier bars
-def run_oos(data, signal_fn, oos_start, oos_end, method="atr_equity",
-            sizing=None, initial_cash=10_000, fees=0.001, slippage=0.0005):
+def run_oos(data, signal_fn, oos_start, oos_end, method="atr_equity", sizing=None, initial_cash=10_000, fees=0.001, slippage=0.0005):
     """signal_fn(data) -> DataFrame with the four raw signal columns in EXEC."""
     data = data.loc[:oos_end]                       # nothing after OOS
     syn = synthetic_mask(data)
@@ -64,8 +62,8 @@ def losing_streak(r):
 
 def _acc(r):
     """vectorbt returns accessor for one return array."""
-    idx = pd.date_range("2000-01-01", periods=len(r), freq="1h")
-    return pd.Series(r, index=idx).vbt.returns(freq="1h", year_freq="365d")
+    idx = pd.date_range("2000-01-01", periods=len(r), freq=TIMEFRAME)
+    return pd.Series(r, index=idx).vbt.returns(freq=TIMEFRAME, year_freq=YEAR_TIMEFRAME)
 
 
 def _drawdown(r):
@@ -171,14 +169,14 @@ def p_value(sims, observed):
 def market_permutation_test(data, signal_fn, oos_start, oos_end, n_sims=1000, seed=42, progress=None, **run_kw):
     """Is the real result unusual compared with markets that have no time structure?"""
     def score(d):
-        r = bar_returns(run_oos(d, signal_fn, oos_start, oos_end, **run_kw), oos_start)
+        r = bar_returns(run_oos(d, signal_fn, oos_start, oos_end, sizing=SIZING, **run_kw), oos_start)
         m = bar_metrics(r)
         return {k: m[k] for k in ("total_return", "sharpe", "profit_factor")}
 
     data = data.loc[:oos_end]
     real = score(data)
     rng = np.random.default_rng(seed)
-    
+
     rows = []
     for i in range(n_sims):
         rows.append(score(permute_market(data, oos_start, rng)))
@@ -204,10 +202,10 @@ def summarize(observed, sims):
 
 # 4. Everything in one call
 def validate(data, signal_fn, windows, n_sims=50, n_market=200,
-             blocks=(24, 72, 168), seed=42, **run_kw):
+             blocks=(BLOCK_SIZE_IN_BARS,), seed=42, **run_kw):
     start = windows[0]["oos"].index[0]
     end = windows[-1]["oos"].index[-1]
-    pf = run_oos(data, signal_fn, start, end, **run_kw)
+    pf = run_oos(data, signal_fn, start, end, sizing=SIZING, **run_kw)
     rb = bar_returns(pf, start)
     rt, open_pnl = trade_returns(pf)
     bar_obs, trade_obs = bar_metrics(rb), trade_metrics(rt)
@@ -222,7 +220,7 @@ def validate(data, signal_fn, windows, n_sims=50, n_market=200,
     return res
 
 
-def plot_results(res, block=72):
+def plot_results(res, block=BLOCK_SIZE_IN_BARS):
     import matplotlib.pyplot as plt
 
     rb = res["bar_returns"]
@@ -246,7 +244,7 @@ def plot_results(res, block=72):
     return fig
 
 
-def plot_equity_paths(res, block=72, n_sims=1000, n_lines=50, seed=42):
+def plot_equity_paths(res, block=BLOCK_SIZE_IN_BARS, n_sims=1000, n_lines=50, seed=42):
     """Bar block-bootstrap equity: sample paths, percentile band, observed."""
     import matplotlib.pyplot as plt
 

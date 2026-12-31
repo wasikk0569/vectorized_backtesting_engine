@@ -27,7 +27,6 @@ def load_backtest():
     pf = mc.run_oos(data, signal_fn, start, end)
     return data, start, end, mc.bar_returns(pf, start), mc.trade_returns(pf)[0]
 
-
 st.set_page_config(page_title="Monte Carlo", layout="wide")
 st.title("Monte Carlo validation")
 
